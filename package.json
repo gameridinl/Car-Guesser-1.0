@@ -1,0 +1,13 @@
+{
+  "name": "carguess-2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Online 1v1 car guessing game with shared rooms, private notes and automatic clue search",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
