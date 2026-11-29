@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarGuess 2.0 – Online 1v1</title>
+<style>
+:root{--bg:#0a1020;--panel:#151f36;--panel2:#0e1830;--line:#354765;--text:#f4f7ff;--muted:#aab8d2;--mint:#72e4c2;--pink:#ff8db4;--gold:#ffd36d}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:radial-gradient(circle at 50% 0,#26375e 0,#0a1020 58%);color:var(--text);font:16px/1.5 system-ui,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(980px,100%);margin:auto}header{text-align:center;margin:10px 0 22px}h1{font-size:clamp(2.2rem,7vw,3.8rem);line-height:1;margin:0;letter-spacing:-2px}h1 span{color:var(--mint)}header p{color:var(--muted);margin:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:16px}.panel{background:linear-gradient(155deg,#192642,#111a30);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 50px #0005}.wide{grid-column:1/-1}
+h2{font-size:1.35rem;margin:0 0 8px}h3{font-size:1rem;margin:18px 0 8px}.muted,.hint{color:var(--muted)}.hint{font-size:.88rem}
+label{display:block;font-weight:700;margin:13px 0 6px}input,textarea{width:100%;border:1px solid #526789;background:#091329;color:white;border-radius:12px;padding:13px;font:inherit;outline:none}textarea{resize:vertical;min-height:130px}input:focus,textarea:focus{border-color:var(--mint);box-shadow:0 0 0 3px #72e4c222}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:800;font-size:.96rem;cursor:pointer;background:var(--mint);color:#082019}button.secondary{background:#2b3c60;color:white;border:1px solid #50668f}button.pink{background:var(--pink);color:#351022}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}
+.pill{display:inline-block;border:1px solid #435879;border-radius:99px;padding:5px 11px;color:var(--muted);font-size:.82rem;margin:0 5px 8px 0}.status{padding:12px;border:1px solid var(--line);background:#0b162d;border-radius:12px;margin:12px 0}.players{display:grid;grid-template-columns:1fr 1fr;gap:9px}.player{background:#0b162d;border:1px solid var(--line);padding:12px;border-radius:12px}.player strong{display:block;font-size:1.35rem;color:var(--gold)}.hidden{display:none!important}.turn{color:var(--gold);font-weight:800}.result{padding:14px;border-radius:12px;background:#0b162d;border:1px solid var(--line);margin-top:12px}.search-result{padding:12px 0;border-bottom:1px solid #344562}.search-result:last-child{border:0}.search-result a{color:var(--mint);font-weight:750}.search-result p{margin:4px 0;color:var(--muted);font-size:.9rem}.notehead{display:flex;justify-content:space-between;align-items:center;gap:8px}.tiny{font-size:.8rem;color:var(--muted)}.car{margin:12px 0;background:linear-gradient(#0b152a,#18294a);border:1px solid #354969;border-radius:14px;padding:8px}.car svg{width:100%;height:auto;display:block}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:17px}}@media(max-width:420px){body{padding:12px}.actions{flex-direction:column}}
+</style>
+</head>
+<body><main>
+<header><h1>CAR<span>GUESS</span> 2.0 🚗</h1><p>Online 1v1 · Hinweise sammeln · Autos erraten</p></header>
+<div class="layout">
+<section class="panel" id="lobby">
+ <span class="pill">🌍 Online-Multiplayer</span><span class="pill">2 Spieler</span>
+ <h2>Dein Raum wartet</h2><p class="muted">Erstelle einen Raum und schicke den Code an deinen Gegner – jeder spielt an seinem eigenen PC.</p>
+ <label for="playerName">Dein Spielername</label><input id="playerName" maxlength="24" placeholder="z. B. TurboTom">
+ <div class="actions"><button id="create">Raum erstellen</button></div>
+ <div class="status"><b>Oder beitreten</b><label for="roomCode">Raumcode</label><input id="roomCode" maxlength="4" placeholder="AB12" style="text-transform:uppercase"><div class="actions"><button class="secondary" id="join">Beitreten</button></div></div>
+ <div id="lobbyInfo" class="hidden"><h3>Dein Raumcode</h3><div style="font-size:2rem;font-weight:900;letter-spacing:5px;color:var(--mint)" id="codeDisplay">----</div><p class="hint">Teile diesen Code mit deinem Mitspieler.</p><div class="players" id="lobbyPlayers"></div><div class="actions"><button id="start" disabled>Spiel starten</button></div></div>
+ <p class="hint" id="connection">Verbinde mit dem Spielserver …</p>
+</section>
+<section class="panel hidden" id="game">
+ <div class="notehead"><span class="pill" id="roundPill">Runde 1/5</span><span class="pill" id="phasePill">Vorbereitung</span></div>
+ <div class="players" id="scores"></div><div id="gameContent"></div>
+</section>
+<section class="panel hidden" id="notesPanel">
+ <div class="notehead"><h2>📝 Deine Notizen</h2><span class="tiny">Nur für dich sichtbar</span></div>
+ <p class="muted">Schreib Hinweise auf, die du gesammelt hast. Deine Notizen werden nicht an den Gegner geschickt.</p>
+ <textarea id="notes" placeholder="z. B. bekannte Farbe: British Racing Green&#10;Vielleicht europäische Marke …"></textarea>
+ <p class="tiny">Notizen bleiben lokal in diesem Browser, auch wenn du die Runde wechselst.</p>
+</section>
+<section class="panel hidden" id="researchPanel">
+ <h2>🧠 Hinweis-Scanner</h2><p class="muted">Die App sucht automatisch nach Begriffen aus deinen Notizen und zeigt passende Auto-/Markenartikel.</p>
+ <div class="status"><b>Automatische Suche aktiv</b><p class="hint">Die Suche läuft, sobald du deine Notizen änderst. Du kannst auch direkt einen Begriff eingeben.</p></div>
+ <label for="researchQuery">Hinweis / Suchbegriff</label><input id="researchQuery" placeholder="z. B. British Racing Green">
+ <div id="searchStatus" class="hint">Noch keine Suche gestartet.</div><div id="searchResults"></div>
+ <p class="tiny">Recherche ist nur eine Hilfe: Ein Suchtreffer beweist nicht, welches Modell gemeint ist. Der geheime Fahrzeugname bleibt auf dem Server verborgen.</p>
+</section>
+<section class="panel wide hidden" id="help">
+ <h2>So funktioniert's</h2><p class="muted">Spieler 1 legt ein Auto fest, Spieler 2 rät. Nach jeder Runde wechseln die Rollen. Nur die ratende Person sieht das Eingabefeld für den Tipp. Die Notizen sind privat auf dem jeweiligen Gerät.</p>
+</section>
+</div></main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io();
+const $=id=>document.getElementById(id);
+let roomCode="",myName="",myIndex=-1,state=null,searchTimer=null,lastSearch="";
+function show(id,on=true){$(id).classList.toggle("hidden",!on)}
+function msg(text){$("connection").textContent=text}
+function call(event,data){return new Promise(resolve=>socket.emit(event,data,resolve))}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+socket.on("connect",()=>msg("Mit Spielserver verbunden ✓"));
+socket.on("disconnect",()=>msg("Verbindung unterbrochen – versuche erneut zu verbinden …"));
+$("create").onclick=async()=>{myName=$("playerName").value.trim()||"Spieler";const r=await call("create-room",{name:myName});if(r.ok){roomCode=r.code;enterRoom()}else msg(r.error)};
+$("join").onclick=async()=>{myName=$("playerName").value.trim()||"Spieler";roomCode=$("roomCode").value.trim().toUpperCase();const r=await call("join-room",{code:roomCode,name:myName});if(r.ok)enterRoom();else msg(r.error)};
+function enterRoom(){show("lobbyInfo");$("codeDisplay").textContent=roomCode;msg("Raum "+roomCode+" ist bereit.");}
+socket.on("room-state",s=>{state=s;myIndex=s.players.findIndex(p=>p.name===myName && p.connected);$("lobbyPlayers").innerHTML=s.players.map((p,i)=>`<div class="player">${escapeHtml(p.name)}<div class="tiny">${p.connected?"🟢 Verbunden":"🔴 Verbindung weg"}</div></div>`).join("");$("start").disabled=!(s.players.length===2&&s.players.every(p=>p.connected)&&s.hostId===socket.id);if(s.phase!=="lobby"){show("game");show("notesPanel");show("researchPanel");show("help");renderGame()}else{show("game",false);show("notesPanel",false);show("researchPanel",false);show("help",false)}});
+$("start").onclick=async()=>{const r=await call("start-game",{code:roomCode});if(!r.ok)msg(r.error)};
+function renderGame(){if(!state)return;$("roundPill").textContent=`Runde ${state.round}/${state.totalRounds}`;$("scores").innerHTML=state.players.map((p,i)=>`<div class="player">${escapeHtml(p.name)}<strong>${state.scores[i]} Punkte</strong></div>`).join("");let html="";
+if(state.phase==="setting"){if(myIndex===state.activeSetter){html=`<div class="turn">Du wählst das geheime Auto.</div><h2>Welches Auto soll erraten werden?</h2><p class="muted">Gib Marke und Modell ein. Dein Gegner sieht die Antwort nicht.</p><label>Geheimes Auto</label><input id="secretCar" maxlength="60" placeholder="z. B. BMW M3 E46"><div class="actions"><button id="lockCar">Auto geheim speichern</button></div>`}else{html=`<div class="turn">${escapeHtml(state.players[state.activeSetter].name)} wählt gerade ein Auto …</div><p class="muted">Du kannst währenddessen deine privaten Notizen vorbereiten.</p>`}}
+if(state.phase==="guessing"){if(myIndex!==state.activeSetter){html=`<div class="turn">Dein Zug! Errate das Auto von ${escapeHtml(state.players[state.activeSetter].name)}.</div><div class="car"><svg viewBox="0 0 640 220" aria-label="Auto-Silhouette"><path d="M75 143L98 111Q112 99 170 92L230 51Q251 38 290 38H402Q435 39 460 69L511 105 550 117Q570 123 574 145L567 164H72Z" fill="#72e4c2"/><path d="M245 54Q258 47 290 47H397Q421 48 441 72L466 100H194Z" fill="#172746" stroke="#baffef" stroke-width="4"/><circle cx="170" cy="164" r="31" fill="#080d18" stroke="#aab8d2" stroke-width="7"/><circle cx="482" cy="164" r="31" fill="#080d18" stroke="#aab8d2" stroke-width="7"/></svg></div><label>Dein Tipp</label><input id="guessInput" maxlength="60" placeholder="Marke und Modell"><div class="actions"><button id="sendGuess">Tipp abgeben</button></div>`}else{html=`<div class="turn">Dein Gegner überlegt …</div><p class="muted">Dein geheimes Auto ist gespeichert. Warte, bis dein Gegner tippt.</p>`}}
+if(state.phase==="result"){const r=state.lastResult;html=`<h2>${r.correct?"Richtig geraten! 🎯":"Diesmal leider nicht!"}</h2><div class="result">Gesuchtes Auto: <b>${escapeHtml(r.answer)}</b><br>${r.correct?escapeHtml(state.players[r.scorer].name)+" bekommt einen Punkt.":"Kein Punkt in dieser Runde."}</div>${myIndex===state.hostId||socket.id===state.hostId?'<div class="actions"><button id="nextRound">Weiter</button></div>':`<p class="muted">Warte auf den Host für die nächste Runde.</p>`}`}
+if(state.phase==="finished"){const a=state.scores[0],b=state.scores[1];html=`<h2>Duell beendet 🏁</h2><p>${a===b?"Unentschieden!":escapeHtml(state.players[a>b?0:1].name)+" gewinnt das Duell!"}</p><p class="muted">Aktualisiere die Seite, um einen neuen Raum zu erstellen.</p>`}
+$("phasePill").textContent=({setting:"Auto wählen",guessing:"Raten",result:"Ergebnis",finished:"Beendet"})[state.phase]||state.phase;$("gameContent").innerHTML=html;
+if($("lockCar"))$("lockCar").onclick=async()=>{const r=await call("set-car",{code:roomCode,answer:$("secretCar").value});if(!r.ok)alert(r.error)};
+if($("sendGuess"))$("sendGuess").onclick=async()=>{const r=await call("submit-guess",{code:roomCode,guess:$("guessInput").value});if(!r.ok)alert(r.error)};
+if($("nextRound"))$("nextRound").onclick=async()=>{const r=await call("next-round",{code:roomCode});if(!r.ok)alert(r.error)};
+}
+$("notes").addEventListener("input",()=>{const terms=$("notes").value.split(/\n|[,;.!?]/).map(s=>s.trim()).filter(s=>s.length>=4);const q=terms.at(-1)||"";$("researchQuery").value=q;if(q)queueSearch(q)});
+$("researchQuery").addEventListener("input",()=>queueSearch($("researchQuery").value.trim()));
+function queueSearch(q){clearTimeout(searchTimer);if(!q||q===lastSearch)return;searchTimer=setTimeout(()=>search(q),650)}
+async function search(q){lastSearch=q;$("searchStatus").textContent="Suche nach „"+q+"“ …";$("searchResults").innerHTML="";try{const r=await fetch("/api/clue-search?q="+encodeURIComponent(q));const data=await r.json();if(!r.ok)throw new Error(data.error||"Suche fehlgeschlagen");$("searchStatus").textContent=data.results.length?`${data.results.length} mögliche Treffer für „${q}“`:`Keine Treffer für „${q}“ gefunden.`;$("searchResults").innerHTML=data.results.map(x=>`<div class="search-result"><a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">${escapeHtml(x.title)}</a><p>${x.snippet}</p></div>`).join("")}catch(e){$("searchStatus").textContent=e.message}}
+</script></body></html>
