@@ -30,6 +30,36 @@ app.get("/api/clue-search", async (req, res) => {
   }
 });
 
+// Explainable clue assistant + Wikipedia research. This demo is not a generative AI API.
+app.get("/api/assistant", async (req, res) => {
+  const notes = String(req.query.notes || "").trim().slice(0, 1200);
+  if (!notes) return res.json({ summary: "Schreib ein paar Hinweise in deine Notizen.", candidates: [], sources: [] });
+  const t = notes.toLowerCase();
+  const match = t.match(/\b(19[0-9]{2}|20[0-2][0-9])\b/);
+  const year = match ? Number(match[1]) : null;
+  const candidates = [];
+  const add = (name, reason, confidence) => { if (!candidates.some(c => c.name === name)) candidates.push({ name, reason, confidence }); };
+  if (/\b(vw|volkswagen)\b/.test(t)) {
+    if (!year || (year >= 1974 && year <= 1983)) add("Volkswagen Golf I", "Der Golf I kam 1974 auf den Markt.", "hoch");
+    if (!year || (year >= 1973 && year <= 1981)) add("Volkswagen Passat B1", "Die erste Passat-Generation wurde ab 1973 angeboten.", "mittel");
+    if (!year || (year >= 1974 && year <= 1981)) add("Volkswagen Scirocco I", "Der Scirocco I startete 1974.", "mittel");
+  }
+  if (/\bbmw\b/.test(t) && (!year || (year >= 1975 && year <= 1983))) add("BMW 3er E21", "Die erste 3er-Generation erschien 1975.", "mittel");
+  if (/\b(mercedes|benz)\b/.test(t) && (!year || (year >= 1976 && year <= 1985))) add("Mercedes-Benz W123", "Die Baureihe W123 wurde ab 1976 verkauft.", "mittel");
+  if (/\bford\b/.test(t) && year && year >= 1964 && year <= 1973) add("Ford Mustang (1. Generation)", "Die erste Mustang-Generation passt zeitlich.", "mittel");
+  if (/\b(grün|green|british racing green)\b/.test(t)) add("Mehrere mögliche Modelle", "Eine grüne Lackierung ist allein nicht eindeutig.", "niedrig");
+  let sources = [];
+  try {
+    const url = "https://de.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(notes + " Automodell") + "&format=json&origin=*&srlimit=5";
+    const response = await fetch(url, { headers: { "User-Agent": "CarGuess/2.1 clue assistant" } });
+    if (response.ok) {
+      const data = await response.json();
+      sources = (data.query?.search || []).map(item => ({ title: item.title, snippet: item.snippet.replace(/<[^>]*>/g, ""), url: "https://de.wikipedia.org/wiki/" + encodeURIComponent(item.title.replace(/ /g, "_")) }));
+    }
+  } catch (_) {}
+  res.json({ summary: candidates.length ? "Ich habe passende Kandidaten aus Marke und Zeitraum abgeleitet. Vergleiche sie mit weiteren Hinweisen." : "Noch kein eindeutiger Treffer. Ergänze Marke, Baujahr oder Karosserieform.", candidates: candidates.slice(0, 5), sources });
+});
+
 const rooms = new Map();
 const clean = value => String(value || "").trim().slice(0, 24);
 const roomCode = () => Math.random().toString(36).slice(2, 6).toUpperCase();
